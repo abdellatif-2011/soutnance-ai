@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>نظام التشخيص الذكي بالكاميرا</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Tahoma', 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 40px;
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+        }
+
+        /* header */
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        /* كاميرا */
+        .camera-wrapper {
+            position: relative;
+            background: #000;
+            border-radius: 25px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+            transform: scaleX(-1);
+            transition: all 0.3s ease;
+        }
+
+        .camera-overlay {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-family: monospace;
+            backdrop-filter: blur(5px);
+        }
+
+        /* أزرار */
+        .button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: none;
+            padding: 12px 28px;
+            font-size: 1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        #startBtn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            box-shadow: 0 4px 15px rgba(40,167,69,0.3);
+        }
+
+        #startBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(40,167,69,0.4);
+        }
+
+        #captureBtn {
+            background: linear-gradient(135deg, #007bff, #6610f2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,123,255,0.3);
+        }
+
+        #captureBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,123,255,0.4);
+        }
+
+        #stopBtn {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+            box-shadow: 0 4px 15px rgba(220,53,69,0.3);
+        }
+
+        #stopBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(220,53,69,0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* منطقة النتيجة */
+        .result {
+            background: #f8f9fa;
+            border-radius: 25px;
+            padding: 20px;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .top-result {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 15px;
+            box-shadow: 0 8px 20px rgba(102,126,234,0.3);
+        }
+
+        .class-name {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            word-wrap: break-word;
+        }
+
+        .confidence {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            background: rgba(255,255,255,0.2);
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 50px;
+        }
+
+        /* تنسيقات النصائح */
+        .advice {
+            margin-top: 15px;
+            padding: 18px;
+            border-radius: 20px;
+            text-align: right;
+            font-size: 1rem;
+            line-height: 1.6;
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .advice-simple {
+            background: linear-gradient(135deg, #fff3cd, #ffe69e);
+            border-right: 6px solid #ffc107;
+            color: #856404;
+        }
+
+        .advice-mucus {
+            background: linear-gradient(135deg, #d1ecf1, #b8e0e8);
+            border-right: 6px solid #17a2b8;
+            color: #0c5460;
+        }
+
+        .advice-deep {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            border-right: 6px solid #dc3545;
+            color: #721c24;
+        }
+
+        .advice-skin {
+            background: linear-gradient(135deg, #e2d5f3, #d1bff0);
+            border-right: 6px solid #6f42c1;
+            color: #3b1e6e;
+        }
+
+        .advice-viral {
+            background: linear-gradient(135deg, #fce4d6, #f8d4b8);
+            border-right: 6px solid #e67e22;
+            color: #a04000;
+        }
+
+        .advice-icon {
+            font-size: 1.5rem;
+            margin-left: 10px;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        /* footer */
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6c757d;
+            border-top: 1px solid #e9ecef;
+            padding-top: 15px;
+        }
+
+        /* تحميل */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* رسالة فارغة */
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #6c757d;
+        }
+
+        /* responsive */
+        @media (max-width: 550px) {
+            .container {
+                padding: 15px;
+            }
+            .class-name {
+                font-size: 1.5rem;
+            }
+            button {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>
+            <span>🩺</span> 
+            نظام التشخيص الذكي
+            <span>🤖</span>
+        </h1>
+        <div class="badge">تحليل فوري بالكاميرا | 5 فئات تشخيصية</div>
+    </div>
+
+    <div class="camera-wrapper">
+        <video id="webcam" autoplay playsinline muted></video>
+        <div class="camera-overlay">
+            📷 كاميرا نشطة
+        </div>
+    </div>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <div class="button-group">
+        <button id="startBtn">
+            <span>📷</span> تشغيل الكاميرا
+        </button>
+        <button id="captureBtn" disabled>
+            <span>🔍</span> تحليل الآن
+        </button>
+        <button id="stopBtn" disabled>
+            <span>⏹</span> إيقاف
+        </button>
+    </div>
+
+    <div id="resultArea" class="result">
+        <div class="empty-state">
+            <span style="font-size: 3rem;">📸</span><br>
+            فعّل الكاميرا ثم اضغط "تحليل الآن"
+        </div>
+    </div>
+
+    <div class="footer">
+        <span>⚕️ الفئات: جرح بسيط | جرح عميق | مخاط | أمراض جلدية | أمراض فيروسية</span><br>
+        <span>⚠️ هذا التطبيق للتوعية فقط وليس بديلاً عن الاستشارة الطبية</span>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<script>
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ea6YTOMAg/";
+    
+    let model;
+    let stream = null;
+    let isCameraActive = false;
+
+    const videoEl = document.getElementById('webcam');
+    const canvasEl = document.getElementById('canvas');
+    const startBtn = document.getElementById('startBtn');
+    const captureBtn = document.getElementById('captureBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const resultArea = document.getElementById('resultArea');
+
+    // نصائح لكل فئة
+    function getAdviceAndStyle(className) {
+        const name = className.trim().toLowerCase();
+        
+        if (name.includes("جرح بسيط") || name === "جرح بسيط" || (name.includes("بسيط") && name.includes("جرح"))) {
+            return {
+                text: "🩹 <strong>النصيحة:</strong> نظف الجرح بالماء الفاتر والصابون المضاد للبكتيريا. ضع كريم مطهر (بيتادين). غطه بشاش معقم وغير الضمادة يوميًا. تجنب لمسه وراجع الطبيب إذا ظهر احمرار أو تورم.",
+                style: "advice-simple"
+            };
+        }
+        else if (name.includes("جرح عميق") || name === "جرح عميق" || (name.includes("عميق") && name.includes("جرح"))) {
+            return {
+                text: "🚨 <strong>حالة طارئة!</strong> اضغط بشدة بقطعة قماش نظيفة لوقف النزيف. لا تحاول إزالة الأجسام العالقة. اذهب فورًا لأقرب مستشفى لتلقي الغرز والتطعيم ضد التيتانوس خلال 6 ساعات.",
+                style: "advice-deep"
+            };
+        }
+        else if (name.includes("مخاط") || name === "مخاط" || name.includes("إفرازات")) {
+            return {
+                text: "💧 <strong>النصيحة:</strong> اشرب 8-10 أكواب ماء يوميًا. استخدم بخار الماء أو جهاز ترطيب الجو. يمكن استخدام بخاخات المحلول الملحي. إذا كان المخاط أصفر/أخضر مع حمى، استشر الطبيب.",
+                style: "advice-mucus"
+            };
+        }
+        else if (name.includes("أمراض جلدية") || name === "أمراض جلدية" || name.includes("جلد") || name.includes("حساسية")) {
+            return {
+                text: "🧴 <strong>النصيحة:</strong> لا تحك المنطقة المصابة. استخدم مرطبًا خاليًا من العطور. يمكن استخدام كريمات مضادة للفطريات أو كورتيزون خفيف بعد استشارة الطبيب. راجع طبيب جلدية إذا استمرت الأعراض.",
+                style: "advice-skin"
+            };
+        }
+        else if (name.includes("أمراض فيروسية") || name === "أمراض فيروسية معدية" || name.includes("فيروس")) {
+            return {
+                text: "🦠 <strong>تنبيه صحي:</strong> اعزل نفسك فورًا. ارتدِ كمامة، اغسل يديك باستمرار، استخدم مطهرًا كحوليًا. اشرب سوائل دافئة، خذ قسطًا من الراحة، وتواصل مع الطبيب. في حال حمى مرتفعة أو صعوبة تنفس، اذهب للمستشفى فورًا.",
+                style: "advice-viral"
+            };
+        }
+        else {
+            return {
+                text: "📋 لم يتم التعرف بدقة. يُنصح بالتقاط صورة أوضح وإعادة المحاولة. إذا استمرت الأعراض، استشر الطبيب.",
+                style: "advice-simple"
+            };
+        }
+    }
+
+    // تحميل النموذج
+    async function initModel() {
+        try {
+            resultArea.innerHTML = `<div class="empty-state"><div class="loading-spinner"></div><br>⏳ جاري تحميل نموذج الذكاء الاصطناعي...</div>`;
+            model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+            resultArea.innerHTML = `<div class="empty-state">✅ النموذج جاهز! افتح الكاميرا.</div>`;
+        } catch (error) {
+            console.error(error);
+            resultArea.innerHTML = `<div class="empty-state" style="color:#dc3545;">❌ فشل تحميل النموذج. تأكد من الرابط.</div>`;
+        }
+    }
+
+    // فتح الكاميرا
+    async function startCamera() {
+        if (isCameraActive) return;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            videoEl.srcObject = stream;
+            await new Promise((resolve) => {
+                videoEl.onloadedmetadata = () => {
+                    videoEl.play();
+                    resolve();
+                };
+            });
+            isCameraActive = true;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            captureBtn.disabled = false;
+            resultArea.innerHTML = `<div class="empty-state">📷 الكاميرا تعمل | وجه الكاميرا نحو المنطقة المصابة ثم اضغط "تحليل الآن"</div>`;
+        } catch (err) {
+            resultArea.innerHTML = `<div class="empty-state" style="color:#dc3545;">⚠️ لا يمكن الوصول للكاميرا. امنح الإذن في المتصفح.</div>`;
+        }
+    }
+
+    // إيقاف الكاميرا
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+        videoEl.srcObject = null;
+        isCameraActive = false;
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        captureBtn.disabled = true;
+        resultArea.innerHTML = `<div class="empty-state">⏹ تم إيقاف الكاميرا. اضغط "تشغيل الكاميرا" للمتابعة.</div>`;
+    }
+
+    // التحليل
+    async function predictAndAdvise() {
+        if (!model) {
+            resultArea.innerHTML = `<div class="empty-state" style="color:#dc3545;">⚠️ النموذج لم يتم تحميله بعد، انتظر لحظة.</div>`;
+            return;
+        }
+        if (!isCameraActive) {
+            resultArea.innerHTML = `<div class="empty-state" style="color:#dc3545;">❌ يرجى تشغيل الكاميرا أولاً.</div>`;
+            return;
+        }
+
+        resultArea.innerHTML = `<div class="empty-state"><div class="loading-spinner"></div><br>🔄 جاري تحليل الصورة...</div>`;
+        
+        canvasEl.width = videoEl.videoWidth;
+        canvasEl.height = videoEl.videoHeight;
+        const ctx = canvasEl.getContext('2d');
+        ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+        
+        const predictions = await model.predict(canvasEl);
+        
+        if (!predictions || predictions.length === 0) {
+            resultArea.innerHTML = `<div class="empty-state" style="color:#dc3545;">⚠️ لم يتم الحصول على نتيجة. حاول مرة أخرى.</div>`;
+            return;
+        }
+        
+        let best = predictions[0];
+        for (let i = 1; i < predictions.length; i++) {
+            if (predictions[i].probability > best.probability) {
+                best = predictions[i];
+            }
+        }
+        
+        const percent = (best.probability * 100).toFixed(1);
+        const { text: adviceText, style: adviceClass } = getAdviceAndStyle(best.className);
+        
+        const html = `
+            <div class="top-result">
+                <div class="class-name">🏆 التشخيص: ${best.className}</div>
+                <div class="confidence">نسبة الثقة: ${percent}%</div>
+            </div>
+            <div class="advice ${adviceClass}">
+                <span class="advice-icon">📋</span> ${adviceText}
+            </div>
+        `;
+        
+        resultArea.innerHTML = html;
+    }
+
+    // ربط الأزرار
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+    captureBtn.addEventListener('click', predictAndAdvise);
+    
+    window.addEventListener('load', () => {
+        initModel();
+        window.addEventListener('beforeunload', () => {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>تشخيص عبر الأعراض | الذكاء الطبي</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(145deg, #e0f2fe 0%, #cbdff2 100%);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            color: #1e293b;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(2px);
+            border-radius: 3rem;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .ai-header {
+            background: linear-gradient(135deg, #0a2b38, #1b4f72);
+            padding: 2rem 2rem 1.8rem;
+            text-align: center;
+            color: white;
+            border-bottom-left-radius: 2rem;
+            border-bottom-right-radius: 2rem;
+        }
+        .ai-header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ai-header h1 i {
+            background: #ffd966;
+            padding: 12px;
+            border-radius: 50%;
+            color: #0a2b38;
+            font-size: 1.4rem;
+        }
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-decoration: none;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        .back-home:hover { background: rgba(255,255,255,0.3); }
+        .badge-ai {
+            background: rgba(255,255,255,0.2);
+            border-radius: 60px;
+            padding: 0.3rem 1rem;
+            display: inline-block;
+            font-size: 0.8rem;
+            margin-top: 12px;
+        }
+        .sub {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-top: 12px;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .main-card {
+            padding: 2rem 2rem 2rem;
+        }
+        .section-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-right: 6px solid #1b4f72;
+            padding-right: 1rem;
+        }
+        .symptoms-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin: 1.8rem 0 2rem;
+        }
+        .symptom-chip {
+            background: #f1f5f9;
+            padding: 0.7rem 1.4rem;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #e2e8f0;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .symptom-chip.active {
+            background: #1b4f72;
+            color: white;
+            border-color: #0a2b38;
+            box-shadow: 0 6px 14px rgba(27,79,114,0.35);
+        }
+        .symptom-chip.active i { color: #ffd966; }
+        .symptom-chip:hover { transform: translateY(-2px); background: #e2e8f0; }
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 1.2rem 0 1.8rem;
+            justify-content: center;
+        }
+        .btn {
+            font-family: 'Cairo', sans-serif;
+            padding: 0.8rem 1.8rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1rem;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+        }
+        .btn-primary { background: #0f766e; color: white; }
+        .btn-primary:hover { background: #0d5c56; transform: scale(1.02); }
+        .btn-outline { border: 1px solid #cbd5e1; background: white; }
+        .btn-outline:hover { background: #f1f5f9; border-color: #1b4f72; }
+        .results-container {
+            background: #fefdf8;
+            border-radius: 2rem;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            border: 1px solid #e9edf2;
+        }
+        .loading-spinner {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            padding: 2rem;
+        }
+        .spinner {
+            width: 28px;
+            height: 28px;
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #0f766e;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .triple-results { display: flex; flex-direction: column; gap: 1.5rem; }
+        .diagnosis-card {
+            background: white;
+            border-radius: 1.8rem;
+            overflow: hidden;
+            border: 1px solid #edf2f7;
+        }
+        .diagnosis-header {
+            padding: 1rem 1.5rem;
+            background: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .rank-badge {
+            font-weight: 800;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+        }
+        .rank-1 { background: #fef3c7; color: #b45309; }
+        .rank-2 { background: #e0f2fe; color: #0369a1; }
+        .rank-3 { background: #f1f5f9; color: #334155; }
+        .prob-badge { background: #0f766e20; padding: 0.25rem 1rem; border-radius: 60px; font-weight: 700; }
+        .diagnosis-body { padding: 1.2rem 1.5rem; }
+        .explanation { background: #f1f5f9; padding: 0.9rem; border-radius: 1.2rem; margin: 0.8rem 0; border-right: 3px solid #ffd966; }
+        .advice-text { background: #eef2ff; padding: 0.7rem 1rem; border-radius: 1rem; margin-top: 0.6rem; }
+        .symptom-match { font-size: 0.7rem; color: #475569; margin-top: 0.5rem; display: flex; gap: 10px; flex-wrap: wrap; }
+        footer { text-align: center; padding: 1rem 0 0.5rem; font-size: 0.7rem; color: #5b6e8c; border-top: 1px solid #e9edf2; margin-top: 0.5rem; }
+        @media (max-width: 680px) { body { padding: 1rem; } .main-card { padding: 1.5rem; } }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+<div class="container">
+    <div class="ai-header">
+        <div style="text-align:right;"><a href="index.html" class="back-home"><i class="fas fa-arrow-right"></i> العودة للرئيسية</a></div>
+        <h1><i class="fas fa-microchip"></i> تشخيص عبر الأعراض <i class="fas fa-stethoscope"></i></h1>
+        <div class="badge-ai"><i class="fas fa-chart-simple"></i> أمراض + جروح | 3 نتائج دقيقة</div>
+        <p class="sub">اختر الأعراض أو نوع الجرح، وسيقدم النموذج 3 تشخيصات محتملة مع نصائح</p>
+    </div>
+    <div class="main-card">
+        <div class="section-title"><i class="fas fa-head-side-medical"></i> الأعراض / الإصابات</div>
+        <div id="symptomsContainer" class="symptoms-grid"></div>
+        <div class="action-buttons">
+            <button id="analyzeBtn" class="btn btn-primary"><i class="fas fa-brain"></i> تحليل (3 نتائج)</button>
+            <button id="clearBtn" class="btn btn-outline"><i class="fas fa-eraser"></i> مسح الكل</button>
+            <button id="exampleWoundBtn" class="btn btn-outline"><i class="fas fa-cut"></i> جرح عميق</button>
+            <button id="exampleFluBtn" class="btn btn-outline"><i class="fas fa-temperature-high"></i> إنفلونزا</button>
+        </div>
+        <div id="resultsArea" class="results-container"><div style="text-align:center; padding:1rem;"><i class="fas fa-chart-simple"></i><p>اضغط تحليل بعد اختيار الأعراض</p></div></div>
+        <footer><i class="fas fa-robot"></i> نموذج ذكاء اصطناعي للأغراض التعليمية</footer>
+    </div>
+</div>
+
+<script>
+    const symptomsLibrary = [
+        { id: "fever", name: "حمّى", icon: "fas fa-temperature-high" },
+        { id: "cough", name: "سعال", icon: "fas fa-lungs" },
+        { id: "fatigue", name: "تعب وإرهاق", icon: "fas fa-bed" },
+        { id: "headache", name: "صداع", icon: "fas fa-head-side-medical" },
+        { id: "shortness_breath", name: "ضيق تنفس", icon: "fas fa-lungs-virus" },
+        { id: "chest_pain", name: "ألم في الصدر", icon: "fas fa-heartbeat" },
+        { id: "nausea", name: "غثيان", icon: "fas fa-stomach" },
+        { id: "joint_pain", name: "ألم المفاصل", icon: "fas fa-bone" },
+        { id: "sore_throat", name: "احتقان الحلق", icon: "fas fa-comment-dots" },
+        { id: "runny_nose", name: "سيلان الأنف", icon: "fas fa-nose" },
+        { id: "loss_taste_smell", name: "فقدان تذوق/شم", icon: "fas fa-smog" },
+        { id: "muscle_aches", name: "آلام عضلية", icon: "fas fa-dumbbell" },
+        { id: "abdominal_pain", name: "ألم بطن", icon: "fas fa-belly" },
+        { id: "diarrhea", name: "إسهال", icon: "fas fa-toilet" },
+        { id: "rash", name: "طفح جلدي", icon: "fas fa-allergies" },
+        { id: "open_wound", name: "جرح مفتوح", icon: "fas fa-cut" },
+        { id: "deep_wound", name: "جرح عميق", icon: "fas fa-fill-drip" },
+        { id: "bleeding", name: "نزيف مستمر", icon: "fas fa-tint" },
+        { id: "swelling", name: "تورّم", icon: "fas fa-hand-holding-heart" },
+        { id: "pus", name: "صديد", icon: "fas fa-biohazard" },
+        { id: "superficial_wound", name: "جرح سطحي", icon: "fas fa-band-aid" }
+    ];
+
+    const diseasesDB = [
+        { id: "cold", name: "نزلة برد", symptoms: ["cough","sore_throat","runny_nose","fatigue"], description: "عدوى فيروسية خفيفة.", explanation: "سعال واحتقان حلق.", advice: "راحة وسوائل دافئة." },
+        { id: "flu", name: "الإنفلونزا", symptoms: ["fever","cough","fatigue","headache","muscle_aches"], description: "حمى وآلام عضلية.", explanation: "حمى مفاجئة وآلام.", advice: "راحة تامة وخافض حرارة." },
+        { id: "covid19", name: "كوفيد-19", symptoms: ["fever","cough","shortness_breath","fatigue","loss_taste_smell"], description: "كورونا.", explanation: "ضيق تنفس وفقدان شم.", advice: "عزل وفحص PCR." },
+        { id: "pneumonia", name: "التهاب رئوي", symptoms: ["fever","cough","shortness_breath","chest_pain","fatigue"], description: "عدوى رئوية.", explanation: "ألم صدر وضيق تنفس.", advice: "استشارة طبية عاجلة." },
+        { id: "gastroenteritis", name: "نزلة معوية", symptoms: ["nausea","abdominal_pain","diarrhea","fatigue"], description: "إسهال وغثيان.", explanation: "ألم بطن وإسهال.", advice: "ترطيب ومحاليل جفاف." },
+        { id: "superficial_wound", name: "جرح سطحي بسيط", symptoms: ["superficial_wound","bleeding"], description: "جرح سطحي.", explanation: "نزيف بسيط.", advice: "نظف وعقم وغط بشاش." },
+        { id: "open_wound", name: "جرح مفتوح", symptoms: ["open_wound","bleeding","swelling"], description: "تمزق الجلد.", explanation: "نزيف وتورم.", advice: "نظف واضغط لوقف النزيف، راجع طبيب إذا عميق." },
+        { id: "deep_wound", name: "جرح عميق", symptoms: ["deep_wound","bleeding","swelling","open_wound"], description: "يصل للعضلة.", explanation: "نزيف غزير وألم.", advice: "⚠️ طارئ: ضغط مباشر وتوجه للمستشفى فوراً." },
+        { id: "infected_wound", name: "جرح ملتهب", symptoms: ["pus","swelling","fever"], description: "صديد والتهاب.", explanation: "إفرازات صديدية.", advice: "مضادات حيوية بوصفة طبية." }
+    ];
+
+    let selectedSymptomsSet = new Set();
+    let symptomsContainer = document.getElementById("symptomsContainer");
+    let resultsDiv = document.getElementById("resultsArea");
+
+    function renderSymptoms() {
+        symptomsContainer.innerHTML = "";
+        symptomsLibrary.forEach(s => {
+            const chip = document.createElement("div");
+            chip.className = "symptom-chip";
+            if (selectedSymptomsSet.has(s.id)) chip.classList.add("active");
+            chip.setAttribute("data-id", s.id);
+            chip.innerHTML = `<i class="${s.icon}"></i> ${s.name}`;
+            chip.addEventListener("click", () => toggleSymptom(s.id));
+            symptomsContainer.appendChild(chip);
+        });
+    }
+
+    function toggleSymptom(id) { 
+        if (selectedSymptomsSet.has(id)) selectedSymptomsSet.delete(id); 
+        else selectedSymptomsSet.add(id); 
+        renderSymptoms(); 
+    }
+
+    function clearAll() { 
+        selectedSymptomsSet.clear(); 
+        renderSymptoms(); 
+        resultsDiv.innerHTML = "<div style='text-align:center;padding:1rem;'><i class='fas fa-trash-alt'></i><p>تم المسح</p></div>"; 
+    }
+
+    function exampleWound() { 
+        selectedSymptomsSet.clear(); 
+        ["deep_wound","bleeding","swelling","open_wound"].forEach(s=>selectedSymptomsSet.add(s)); 
+        renderSymptoms(); 
+        resultsDiv.innerHTML = "<div style='background:#fff3e0;padding:1rem;text-align:center;'>مثال جرح عميق، اضغط تحليل</div>"; 
+    }
+
+    function exampleFlu() { 
+        selectedSymptomsSet.clear(); 
+        ["fever","cough","fatigue","muscle_aches","headache"].forEach(s=>selectedSymptomsSet.add(s)); 
+        renderSymptoms(); 
+        resultsDiv.innerHTML = "<div style='background:#e6f7f0;padding:1rem;text-align:center;'>مثال إنفلونزا، اضغط تحليل</div>"; 
+    }
+
+    function computeTop3() {
+        if(selectedSymptomsSet.size===0) return {success:false, message:"اختر عرضاً أولاً"};
+        const selectedArr = Array.from(selectedSymptomsSet);
+        const scored = [];
+        for(let dis of diseasesDB){
+            let match=0;
+            for(let sym of selectedArr) if(dis.symptoms.includes(sym)) match++;
+            if(match===0) continue;
+            let prob = Math.min(96, Math.max(12, (match/dis.symptoms.length)*100));
+            if(dis.id==="deep_wound" && selectedArr.includes("deep_wound")) prob+=8;
+            scored.push({disease:dis, probability:Math.round(prob), matchedCount:match, totalSymptoms:dis.symptoms.length});
+        }
+        scored.sort((a,b)=>b.probability-a.probability);
+        return {success:true, top3:scored.slice(0,3)};
+    }
+
+    async function analyze(){
+        resultsDiv.innerHTML = `<div class="loading-spinner"><div class="spinner"></div><span>تحليل الأعراض...</span></div>`;
+        await new Promise(r=>setTimeout(r,600));
+        const res = computeTop3();
+        if(!res.success){ resultsDiv.innerHTML = `<div style="text-align:center;padding:2rem;"><p>${res.message}</p></div>`; return; }
+        if(res.top3.length===0){ resultsDiv.innerHTML = `<div style="text-align:center;padding:2rem;"><p>لا توجد تشخيصات مطابقة</p></div>`; return; }
+        let html = `<div class="triple-results"><div><strong>🔍 3 تشخيصات دقيقة</strong> (${selectedSymptomsSet.size} عرض):</div>`;
+        const ranks=["الأول (الأكثر ترجيحاً)","الثاني (بديل)","الثالث (تفريق)"];
+        for(let i=0;i<res.top3.length;i++){
+            const item=res.top3[i];
+            const d=item.disease;
+            html += `<div class="diagnosis-card"><div class="diagnosis-header"><span class="rank-badge rank-${i+1}">🥇${ranks[i]}</span><span class="prob-badge">احتمال ${item.probability}%</span></div>
+            <div class="diagnosis-body"><strong style="font-size:1.2rem;">${d.name}</strong><div class="explanation">${d.explanation}</div><div>${d.description}</div>
+            <div class="advice-text"><i class="fas fa-lightbulb"></i> ${d.advice}</div><div class="symptom-match">تطابق ${item.matchedCount}/${item.totalSymptoms}</div></div></div>`;
+        }
+        html += `</div>`;
+        resultsDiv.innerHTML = html;
+    }
+
+    document.getElementById("analyzeBtn").addEventListener("click", analyze);
+    document.getElementById("clearBtn").addEventListener("click", clearAll);
+    document.getElementById("exampleWoundBtn").addEventListener("click", exampleWound);
+    document.getElementById("exampleFluBtn").addEventListener("click", exampleFlu);
+    renderSymptoms();
+</script>
+</body>
+</html>
